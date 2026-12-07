@@ -22,7 +22,7 @@ import requests
 from colorama import Fore, Style, init
 from packaging import version
 from PIL import Image
-from pypresence.types import ActivityType
+from pypresence.types import ActivityType, StatusDisplayType
 from yandex_music import Client, exceptions
 
 from config_manager import ConfigManager
@@ -95,7 +95,7 @@ CLIENT_ID_RU = '1217562797999784007' #Яндекс Музыка
 CLIENT_ID_RU_DECLINED = '1269826362399522849' #Яндекс Музыку (склонение для активности "Слушает")
 
 # Версия (tag) скрипта для проверки на актуальность через Github Releases
-CURRENT_VERSION = "v3.2.2"
+CURRENT_VERSION = "v3.2.2+artist.1"
 
 # Ссылка на репозиторий
 REPO_URL = "https://github.com/payzik/YandexMusicRPC"
@@ -837,6 +837,14 @@ class Presence:
         Presence._reset_track_state()
 
     @staticmethod
+    def _compact_status_field(track):
+        if activityType_config != ActivityTypeConfig.LISTENING:
+            return StatusDisplayType.NAME
+        if track.get("has_artist", bool(track.get("artist"))):
+            return StatusDisplayType.STATE
+        return StatusDisplayType.DETAILS
+
+    @staticmethod
     def _playing_presence(ongoing_track):
         # Use the actual current MediaSession position. No fixed correction is
         # applied here; Discord's timestamp is derived directly from this value.
@@ -845,6 +853,7 @@ class Presence:
         start_time = sync_time - position_seconds
         args = {
             "activity_type": ActivityType(activityType_config.value),
+            "status_display_type": Presence._compact_status_field(ongoing_track),
             "details": ongoing_track["title"],
             "state": ongoing_track["artist"],
             "start": start_time,
@@ -942,6 +951,7 @@ class Presence:
     def _paused_presence(ongoing_track, current_pos):
         presence_args = {
             'activity_type': ActivityType(activityType_config.value),
+            'status_display_type': Presence._compact_status_field(ongoing_track),
             'details': ongoing_track['title'],
             'state': ongoing_track['artist'],
             'large_image': ongoing_track.get('og-image') or "YMRPC",
@@ -1216,12 +1226,14 @@ class Presence:
         # without an upload server. The generic paused/playing indicator remains
         # truthful; if the track is also present in the public catalog, the normal
         # path above still provides the real Yandex artwork.
+        artist_label = artist or local_file_artist_label()
         local_track = {
             'success': True,
             'title': Single_char(TrimString(title, 40)),
-            'artist': Single_char(TrimString(artist, 40)),
+            'artist': Single_char(TrimString(artist_label, 40)),
+            'has_artist': bool(artist),
             'album': Single_char(TrimString(title, 25)),
-            'label': TrimString(f"{artist} - {title}", 50),
+            'label': TrimString(f"{artist_label} - {title}", 50),
             'link': '',
             'durationSec': duration_seconds,
             'formatted_duration': format_duration(duration_seconds * 1000)
@@ -1269,6 +1281,7 @@ class Presence:
                     'title': Single_char(TrimString(track.title, 40)),
                     'artist': Single_char(TrimString(artists, 40)) if artists else
                               ("Unknown artist" if language_config == LanguageConfig.ENGLISH else "Неизвестный исполнитель"),
+                    'has_artist': bool(artists),
                     'album': Single_char(TrimString(album.title, 25)) if album else Single_char(TrimString(track.title, 25)),
                     'label': TrimString(f"{artists} - {track.title}", 50),
                     'link': link,
@@ -1289,6 +1302,7 @@ class Presence:
                 'success': True,
                 'title': Single_char(TrimString(title, 40)),
                 'artist': "Unknown artist" if language_config == LanguageConfig.ENGLISH else "Неизвестный исполнитель",
+                'has_artist': False,
                 'album': Single_char(TrimString(title, 25)),
                 'label': TrimString(title, 50),
                 'link': '',
@@ -1456,7 +1470,7 @@ class Presence:
             if local_without_artist:
                 file_artist, file_title = split_local_name(title)
                 return Presence._build_local_media_track(
-                    artist=file_artist or local_file_artist_label(),
+                    artist=file_artist,
                     title=file_title or title,
                     position=position,
                     playback=current_media_info['playback_status'],
@@ -1467,10 +1481,11 @@ class Presence:
             # Store the name only after a track was successfully resolved.
             # This allows retries when Windows briefly reports an incomplete/new session.
             # Первая попытка — без апострофа
-            search = Presence.client.search(name_current.replace("'", " "), True, "all", 0, False)
+            search_query = name_current.replace("'", " ")
+            search = Presence.client.search(search_query, True, "all", 0, False)
 
             # Если не нашли — вторая попытка с оригинальным именем
-            if search.tracks is None:
+            if search.tracks is None and search_query != name_current:
                 search = Presence.client.search(name_current, True, "all", 0, False)
             if search.tracks is None:
                 # The track can be a personal/uploaded Yandex Music file that is

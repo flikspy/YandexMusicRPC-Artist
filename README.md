@@ -1,11 +1,13 @@
 # <img src="./assets/YMRPC_ico.ico" alt="" width="30"/> &nbsp;Yandex Music RPC: Яндекс Музыка в статусе Discord
 
-[![Downloads](https://img.shields.io/github/downloads/payzik/YandexMusicRPC/total?label=downloads)](https://github.com/payzik/YandexMusicRPC/releases)
-[![Stars](https://img.shields.io/github/stars/payzik/YandexMusicRPC?logo=github)](https://github.com/payzik/YandexMusicRPC/stargazers)
-[![Release](https://img.shields.io/github/v/release/payzik/YandexMusicRPC?label=release)](https://github.com/payzik/YandexMusicRPC/releases/latest)
-[![Language](https://img.shields.io/github/languages/top/payzik/YandexMusicRPC)](https://github.com/payzik/YandexMusicRPC)
-[![OS](https://img.shields.io/badge/OS-Windows%2010%20%2F%2011-blue?logo=windows&logoColor=white)](https://github.com/payzik/YandexMusicRPC/releases/latest)
-[![License](https://img.shields.io/github/license/payzik/YandexMusicRPC)](LICENSE)
+**Форк Artist, версия 3.2.2+artist.1.** В режиме «Слушает» рядом с нотой в списке участников Discord отображается исполнитель. Если исполнитель неизвестен, там отображается название трека. Полная карточка показывает трек, исполнителя и обложку. Сборка для Windows основана на версии 3.2.2 проекта payzik.
+
+[![Downloads](https://img.shields.io/github/downloads/flikspy/YandexMusicRPC-Artist/total?label=downloads)](https://github.com/flikspy/YandexMusicRPC-Artist/releases)
+[![Stars](https://img.shields.io/github/stars/flikspy/YandexMusicRPC-Artist?logo=github)](https://github.com/flikspy/YandexMusicRPC-Artist/stargazers)
+[![Release](https://img.shields.io/github/v/release/flikspy/YandexMusicRPC-Artist?label=release)](https://github.com/flikspy/YandexMusicRPC-Artist/releases/latest)
+[![Language](https://img.shields.io/github/languages/top/flikspy/YandexMusicRPC-Artist)](https://github.com/flikspy/YandexMusicRPC-Artist)
+[![OS](https://img.shields.io/badge/OS-Windows%2010%20%2F%2011-blue?logo=windows&logoColor=white)](https://github.com/flikspy/YandexMusicRPC-Artist/releases/latest)
+[![License](https://img.shields.io/github/license/flikspy/YandexMusicRPC-Artist)](LICENSE)
 [![Telegram](https://img.shields.io/badge/Telegram-%D0%BA%D0%B0%D0%BD%D0%B0%D0%BB-26A5E4?logo=telegram&logoColor=white)](https://t.me/+IVpuk2qCIwk1ODM6)
 
 **Discord Rich Presence для Яндекс Музыки на Windows.** Показывает в вашем профиле Discord, что вы слушаете: название трека, исполнителя, обложку, прогресс и паузу. Музыку можно слушать в приложении Яндекс Музыка на ПК или **на iPhone и Android** (режим телефона).
@@ -23,10 +25,9 @@
 > Неофициальный проект. Он не связан с Яндексом и Discord и опирается на неофициальные интерфейсы, которые могут измениться без предупреждения.
 
 ## Быстрый старт
-Как показать Яндекс Музыку в статусе Discord:
-1. Скачайте архив на странице [Releases](../../releases/latest) и распакуйте папку целиком.
-2. Запустите `WinYandexMusicRPC.exe`, нажмите **«Запустить RPC»** и откройте Discord (классический клиент на ПК).
-3. Включите трек в приложении Яндекс Музыка. Через пару секунд он появится в вашем профиле Discord.
+1. Установите [базовую портативную версию 3.2.2](https://github.com/payzik/YandexMusicRPC/releases/tag/v3.2.2), если она ещё не установлена. Закройте её через значок в трее → «Выход».
+2. Скачайте обновление `YandexMusicRPC-Artist-win64-update.zip` на [странице релиза Artist](https://github.com/flikspy/YandexMusicRPC-Artist/releases/latest). Положите `WinYandexMusicRPC-Artist.exe` рядом с исходным `WinYandexMusicRPC.exe` и папкой `_internal`.
+3. Запустите `WinYandexMusicRPC-Artist.exe`, выберите **Тип активности → Слушает**, нажмите **«Запустить RPC»** и включите трек в приложении Яндекс Музыки.
 
 Чтобы статус показывал музыку с телефона, войдите в аккаунт Яндекса: «Настройки» → «Войти / обновить токен». Подробности в разделе [«Режим телефона»](#режим-телефона).
 
@@ -46,9 +47,7 @@
 ## Установка
 
 ### Готовая сборка
-1. Скачайте архив с последним релизом на странице [Releases](../../releases/latest).
-2. Распакуйте папку целиком (внутри `WinYandexMusicRPC.exe` и папка `_internal`) и запустите `WinYandexMusicRPC.exe`.
-3. Нажмите «Запустить RPC» и откройте Discord. Для входа в аккаунт Яндекса: «Настройки» → «Войти / обновить токен».
+См. [быстрый старт для Windows](#быстрый-старт).
 
 ### Из исходников
 Нужны Windows 10/11, Python 3.12+ (см. `pyproject.toml`) и установленный [Git](https://git-scm.com/) (две зависимости ставятся из GitHub).
@@ -157,7 +156,7 @@ pyinstaller --noconfirm gui_app.spec
 Нет, только Windows 10 и 11.
 
 **Как узнать, что вышла новая версия?**
-В левом нижнем углу окна появится кнопка «Доступна vX.Y.Z». Нажмите её, скачайте новый архив со страницы релиза, закройте приложение (меню значка в трее → «Выход»), распакуйте архив в новую папку и запускайте оттуда, старую папку можно удалить. Настройки и вход в аккаунт хранятся отдельно и сохранятся. Проверку можно отключить в «Настройках».
+Обновления форка публикуются на [странице релизов Artist](https://github.com/flikspy/YandexMusicRPC-Artist/releases). Инструкция к каждой сборке приведена в описании релиза.
 
 **Показываются ли песни, которые я загрузил в Яндекс Музыку сам?**
 Да. Если у файла есть теги, показываются исполнитель и название. Если тега исполнителя нет, показывается название из имени файла с подписью «Локальный файл». Обложки у таких песен в Discord нет.
@@ -189,7 +188,7 @@ pyinstaller --noconfirm gui_app.spec
 - Songs you uploaded yourself (local files) are shown too: if the file has no artist tag, the title comes from the file name and "Local file" is shown instead of the artist.
 - Your Yandex token and Gemini API key are stored only locally in Windows Credential Manager and are never written to the log.
 
-**Quick start:** download the latest zip from [Releases](../../releases/latest), unpack the whole folder, run `WinYandexMusicRPC.exe`, click "Запустить RPC" (Start RPC) and open Discord. For phone mode sign in under Settings. The interface is in Russian. To run from source: `pip install -r requirements.txt`, then `python gui_app.py` (Python 3.12 and Git required).
+**Quick start.** Extract the [upstream Windows 3.2.2 package](https://github.com/payzik/YandexMusicRPC/releases/tag/v3.2.2), then exit the running RPC app from the tray. Extract `WinYandexMusicRPC-Artist.exe` from the [Artist update](https://github.com/flikspy/YandexMusicRPC-Artist/releases/latest) alongside the existing `_internal` folder. Start the Artist executable, select Listening, and click Start RPC. For phone mode sign in under Settings. The interface is in Russian. To run from source: `pip install -r requirements.txt`, then `python gui_app.py` (Python 3.12 and Git required).
 
 Unofficial project, not affiliated with Yandex or Discord. Fork of [FozerG/WinYandexMusicRPC](https://github.com/FozerG/WinYandexMusicRPC) (MIT).
 
