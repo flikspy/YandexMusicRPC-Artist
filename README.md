@@ -1,224 +1,43 @@
-# <img src="./assets/YMRPC_ico.ico" alt="" width="30"/> &nbsp;Yandex Music RPC: Яндекс Музыка в статусе Discord
+# Yandex Music RPC Artist
 
-**Форк Artist, версия 3.2.2+artist.1.** В режиме «Слушает» рядом с нотой в списке участников Discord отображается исполнитель. Если исполнитель неизвестен, там отображается название трека. Полная карточка показывает трек, исполнителя и обложку. Сборка для Windows основана на версии 3.2.2 проекта payzik.
+Клиент для Windows x64, который показывает в Discord трек из настольного приложения Яндекс Музыки. В списке участников рядом с нотой виден исполнитель. Если у трека нет исполнителя, отображается название песни.
 
-[![Downloads](https://img.shields.io/github/downloads/flikspy/YandexMusicRPC-Artist/total?label=downloads)](https://github.com/flikspy/YandexMusicRPC-Artist/releases)
-[![Stars](https://img.shields.io/github/stars/flikspy/YandexMusicRPC-Artist?logo=github)](https://github.com/flikspy/YandexMusicRPC-Artist/stargazers)
-[![Release](https://img.shields.io/github/v/release/flikspy/YandexMusicRPC-Artist?label=release)](https://github.com/flikspy/YandexMusicRPC-Artist/releases/latest)
-[![Language](https://img.shields.io/github/languages/top/flikspy/YandexMusicRPC-Artist)](https://github.com/flikspy/YandexMusicRPC-Artist)
-[![OS](https://img.shields.io/badge/OS-Windows%2010%20%2F%2011-blue?logo=windows&logoColor=white)](https://github.com/flikspy/YandexMusicRPC-Artist/releases/latest)
-[![License](https://img.shields.io/github/license/flikspy/YandexMusicRPC-Artist)](LICENSE)
-[![Telegram](https://img.shields.io/badge/Telegram-%D0%BA%D0%B0%D0%BD%D0%B0%D0%BB-26A5E4?logo=telegram&logoColor=white)](https://t.me/+IVpuk2qCIwk1ODM6)
-
-**Discord Rich Presence для Яндекс Музыки на Windows.** Показывает в вашем профиле Discord, что вы слушаете: название трека, исполнителя, обложку, прогресс и паузу. Музыку можно слушать в приложении Яндекс Музыка на ПК или **на iPhone и Android** (режим телефона).
-
-*English: a Discord Rich Presence (RPC) app for Yandex Music on Windows. It shows the track you are listening to in your Discord status, including music playing on your iPhone or Android phone. [Jump to English](#english).*
-
-<p align="center">
-  <img src="docs/screenshots/overview_v3.2.png" alt="Yandex Music RPC: главное окно приложения со статусом Discord" width="720">
-</p>
-
-[**⬇ Скачать последнюю версию**](../../releases/latest) · [Как это настроить](#быстрый-старт) · [Частые вопросы](#частые-вопросы) · [English](#english)
-
-Это форк проекта [FozerG/WinYandexMusicRPC](https://github.com/FozerG/WinYandexMusicRPC) (лицензия MIT): оригинальное ядро, которое читает текущий трек из Windows Media Session и ищет его в Яндекс Музыке, сохранено и доработано. Подробнее в разделе [«Что изменено»](#что-изменено-относительно-оригинала).
-
-> Неофициальный проект. Он не связан с Яндексом и Discord и опирается на неофициальные интерфейсы, которые могут измениться без предупреждения.
-
-## Быстрый старт
-1. Установите [базовую портативную версию 3.2.2](https://github.com/payzik/YandexMusicRPC/releases/tag/v3.2.2), если она ещё не установлена. Закройте её через значок в трее → «Выход».
-2. Скачайте обновление `YandexMusicRPC-Artist-win64-update.zip` на [странице релиза Artist](https://github.com/flikspy/YandexMusicRPC-Artist/releases/latest). Положите `WinYandexMusicRPC-Artist.exe` рядом с исходным `WinYandexMusicRPC.exe` и папкой `_internal`.
-3. Запустите `WinYandexMusicRPC-Artist.exe`, выберите **Тип активности → Слушает**, нажмите **«Запустить RPC»** и включите трек в приложении Яндекс Музыки.
-
-Чтобы статус показывал музыку с телефона, войдите в аккаунт Яндекса: «Настройки» → «Войти / обновить токен». Подробности в разделе [«Режим телефона»](#режим-телефона).
-
-## Возможности
-- **Окно приложения** с текущим треком, обложкой и живым прогрессом, запуск и остановка RPC одной кнопкой, фиолетовая тема.
-- **AI Советы музыки (Gemini):** отдельная вкладка с персональными рекомендациями на основе вашей истории прослушиваний. Gemini анализирует музыкальный вкус, подбирает треки в нескольких режимах (недавнее, похожее на текущий трек, открытия, драйв, chill), объясняет свой выбор и автоматически проверяет наличие композиций в каталоге Яндекс Музыки со ссылками на прослушивание.
-- **Статус «Слушает Яндекс Музыку»** с обложкой, временем до конца трека, паузой и кнопками «Открыть в браузере» / «Открыть в приложении».
-- **Загруженные вами песни** (локальные файлы) тоже показываются, в том числе без тега исполнителя: вместо него подпись «Локальный файл», название берётся из имени файла без расширения. Если файл назван «Исполнитель - Название.mp3», исполнитель и название определяются автоматически.
-- **Режим телефона:** если музыка играет на iPhone или Android, в Discord показывается этот трек с пометкой «(на телефоне)». Если играет ПК, источником остаётся он. Подробнее см. в разделе [«Режим телефона»](#режим-телефона).
-- **Работа в трее:** крестик сворачивает окно, RPC продолжает работать. Полный выход через меню значка в трее. Второй запуск не плодит копии, а открывает уже работающее окно.
-- **Автозапуск с Windows:** приложение стартует свёрнутым в трей и само включает RPC.
-- **Уведомление об обновлениях:** если на GitHub вышла новая версия, в левом нижнем углу окна появляется кнопка «Доступна vX.Y.Z», по клику открывается страница загрузки. Само приложение ничего не скачивает и не устанавливает. Проверку можно отключить в «Настройках».
-- **Вход в аккаунт Яндекса** (по желанию для ПК, нужен для режима телефона). Токен хранится в хранилище учётных данных Windows и не удаляется, пока вы сами не нажмёте «Выйти».
-- Повтор одного трека, перемотка, пауза и смена трека отражаются в Discord корректно.
-- Журнал работы в окне и в файле `%LOCALAPPDATA%\WinYandexMusicRPC\app.log`.
+В профиле видны название трека, исполнитель и обложка. Пока музыка играет, отображается прогресс. Для заголовка «Слушает» клиент передаёт визуально пустое имя приложения. Если Discord отклоняет такое имя, программа повторяет обновление со стандартным заголовком.
 
 ## Установка
 
-### Готовая сборка
-См. [быстрый старт для Windows](#быстрый-старт).
+1. Скачайте полный архив `YandexMusicRPC-Artist-win64.zip` на [странице релизов](https://github.com/flikspy/YandexMusicRPC-Artist/releases/latest) и распакуйте его в отдельную папку.
+2. Если запущена предыдущая версия, закройте её через значок в трее → **Выход**.
+3. Откройте `WinYandexMusicRPC-Artist.exe` и настольный Discord. В утилите выберите **Тип активности → Слушает** и нажмите **Запустить RPC**.
+4. Включите трек в Яндекс Музыке. В Discord показ активности включается в настройках пользователя в разделе «Публикация активности».
 
-### Из исходников
-Нужны Windows 10/11, Python 3.12+ (см. `pyproject.toml`) и установленный [Git](https://git-scm.com/) (две зависимости ставятся из GitHub).
+Настройки хранятся в `%LOCALAPPDATA%\WinYandexMusicRPC`. Если автозапуск был включён для старой версии, выключите и снова включите «Запускать вместе с Windows» в новой папке.
 
-```bat
-pip install .
+## Как это работает
+
+- Основной источник на ПК — медиасессия Яндекс Музыки в Windows. Поиск по каталогу добавляет обложку и ссылки на трек, когда они доступны.
+- Смена трека, пауза, продолжение и перемотка обновляют карточку. Настройка «Кнопки» определяет, показывать ли друзьям ссылки для открытия трека.
+- Чтобы показывать только музыку с ПК, отключите «Показывать, что играет на телефоне». Дополнительный режим телефона использует Ynison и требует входа в аккаунт Яндекса. Токен хранится в Windows Credential Manager.
+- Если медиасессия пропадает, проверьте вкладку «Сессии» и попробуйте выключить плавные переходы между треками в Яндекс Музыке.
+
+## Запуск и сборка из исходников
+
+Для сборки нужны Windows x64, Python 3.12 и Git. В активированном виртуальном окружении выполните:
+
+```powershell
+python -m pip install ".[build,dev]"
+python -m pytest
 python gui_app.py
 ```
 
-*(Также поддерживается классический `pip install -r requirements.txt`.)*
+Команда сборки:
 
-### SteamOS / Steam Deck
-В Desktop Mode на Steam Deck (требуется Python 3.12+):
-
-```bash
-git clone https://github.com/payzik/YandexMusicRPC.git
-cd YandexMusicRPC
-bash install_steamos.sh
+```powershell
+python -m PyInstaller --clean --noconfirm gui_app.spec
 ```
 
-Скрипт устанавливает зависимости в `~/.local/share/WinYandexMusicRPC/venv` (не затрагивается обновлениями SteamOS) и создаёт ярлык «Yandex Music RPC» в меню приложений **Desktop Mode**. На Steam Deck приложение автоматически читает треки по MPRIS, находит Flatpak-сокет Discord и показывает статус **«Яндекс Музыку (на Steam Deck)»**. Работает в **Desktop Mode** (для Flatpak-версии Яндекс Музыки может потребоваться разрешение `flatpak override --user --own-name='org.mpris.MediaPlayer2.*' ru.yandex.Music` и запуск с флагом `--enable-features=MediaSessionService`).
+Портативная папка появится в `dist/WinYandexMusicRPC-Artist`. Папка `_internal` должна лежать рядом с EXE.
 
-### Тесты и проверка кода
+## Авторы и лицензия
 
-```bat
-python -m pip install -e ".[dev]"
-python -m pytest tests
-python -m ruff check .
-python -m mypy
-```
-
-Для запуска `pytest` не нужны зависимости приложения, Яндекс Музыка или Discord. Тесты с Windows API пропускаются на других системах.
-
-### Сборка exe
-```bat
-pyinstaller --noconfirm gui_app.spec
-```
-Готовая папка появится в `dist/WinYandexMusicRPC/`. Проверить, что в сборку попали все модули, можно командой `WinYandexMusicRPC.exe --selftest`: результат запишется в `%LOCALAPPDATA%\WinYandexMusicRPC\selftest.txt`.
-
-## Как это работает
-Приложение читает текущий трек из Windows Media Session у приложения Яндекс Музыка, находит его в каталоге Яндекса (обложка, длительность, ссылка) и отправляет в Discord через локальный Rich Presence. Треки, которых нет в каталоге (например, загруженные вами файлы), публикуются по данным из тегов, без обложки. Если у загруженного файла нет тега исполнителя, Яндекс Музыка передаёт в Windows только имя файла: приложение показывает его как название (без расширения) с подписью «Локальный файл» и не ищет такую песню в каталоге. Из источников учитывается только приложение Яндекс Музыка; браузеры, Telegram и другие плееры игнорируются.
-
-### Режим телефона
-
-Включается галочкой в «Настройках» (по умолчанию включён) и требует входа в аккаунт Яндекса. Приложение следит за состоянием плеера вашего аккаунта через синхронизационный протокол Ynison (только чтение, управлять воспроизведением оно не умеет и не пытается) и, если играет телефон (iPhone или Android), показывает этот трек в вашем Discord статусе.
-
-> Сервер Ynison на стороне Яндекса полностью функционирует. Если на ПК играет Яндекс Музыка, источником всегда остаётся ПК. Музыка с телефона отображается автоматически, когда воспроизведение на ПК остановлено.
-
-- Работает, пока на ПК запущены приложение с включённым RPC **и Discord**. Без включённого ПК режим телефона не работает.
-- Если на ПК играет Яндекс Музыка, источником всегда остаётся ПК. Телефон берётся, только когда ПК не играет.
-- Ynison является неофициальным интерфейсом, поэтому в `requirements.txt` закреплён проверенный коммит библиотеки `yandex-music`. Если Яндекс его изменит, режим может перестать работать.
-
-### Настройки
-<p align="center">
-  <img src="docs/screenshots/settings_v3.2.png" alt="Yandex Music RPC: настройки приложения" width="620">
-</p>
-
-| Параметр | Что делает |
-|---|---|
-| Тип активности | «Слушает» или «Играет» |
-| Кнопки | Web, приложение, обе или без кнопок |
-| Язык RPC | Русский или English (меняется и название карточки в Discord) |
-| Точное совпадение | Требовать полного совпадения названия и исполнителя при поиске в каталоге |
-| Режим телефона | См. выше |
-| Запускать с Windows | Автозапуск в трее |
-| Проверять обновления | Раз в несколько часов приложение спрашивает у GitHub, вышла ли новая версия |
-| Ключ Gemini API | Безопасное хранение ключа Google AI Studio в Windows Credential Manager для работы персональных рекомендаций |
-| Модель Gemini | Выбор нейросети (`gemini-3.5-flash-lite`, `gemini-3.5-flash`, `gemini-3.8-flash`) с авто-переключением при пиковых нагрузках |
-| Количество треков | Сколько рекомендаций подбирать за один раз (от 4 до 10) |
-
-### AI Советы и рекомендации (Gemini)
-<p align="center">
-  <img src="docs/screenshots/recommendations_v3.2.png" alt="Yandex Music RPC: AI Советы Gemini" width="720">
-</p>
-Приложение накапливает историю прослушанных треков в локальной базе данных SQLite (`%LOCALAPPDATA%\WinYandexMusicRPC\history.db`). Во вкладке «AI Советы» нейросеть Gemini выступает в роли личного музыкального куратора:
-
-- 5 режимов подбора: на основе недавней истории, похожее на текущий трек, музыкальные открытия (Discovery), энергичное и драйвовое, спокойное и атмосферное.
-- Проверка в каталоге Яндекс Музыки: для каждой рекомендации от AI приложение автоматически находит официальный трек, загружает обложку и даёт прямую ссылку на трек/альбом.
-- Пояснение выбора: для каждой песни куратор кратко объясняет, чем трек интересен и почему он подойдёт под ваше настроение.
-- Отказоустойчивость: если выбранная модель перегружена (ошибки 503/429), запрос автоматически переключается на резервные быстрые модели без прерывания работы.
-- Бесплатный ключ: можно получить за пару кликов на [Google AI Studio](https://aistudio.google.com/app/apikey).
-
-## Частые вопросы
-
-**Как показать Яндекс Музыку в статусе Discord?**
-Запустите приложение, нажмите «Запустить RPC» и включите музыку в приложении Яндекс Музыка. Пошагово: [Быстрый старт](#быстрый-старт).
-
-**Статус не появляется. Что проверить?**
-- Discord запущен на этом же ПК (классический клиент, не веб-версия).
-- В настройках Discord (раздел про конфиденциальность активности) разрешён показ вашей активности.
-- Нажата кнопка «Запустить RPC», а статус в левом нижнем углу окна показывает «Работает».
-- Музыка играет в **приложении** Яндекс Музыка на ПК: браузеры и другие плееры не учитываются.
-- Если вы пользуетесь приложением Яндекс Музыка, в его настройках выключена опция «Плавные переходы между треками».
-- Подробности смотрите в журнале: вкладка «Журнал» или файл `%LOCALAPPDATA%\WinYandexMusicRPC\app.log`.
-
-**Работает ли это с iPhone и Android?**
-Да, режим телефона работает через протокол синхронизации Ynison. Приложение работает на Windows-ПК, а музыка при этом может играть на телефоне. ПК и Discord на нём должны быть включены. Без включённого ПК статус не появится. Подробнее: [Режим телефона](#режим-телефона).
-
-**Нужно ли входить в аккаунт Яндекса?**
-Для музыки на ПК обычно нет. Вход нужен для режима телефона и в случаях, когда каталог недоступен без авторизации (например, в некоторых регионах).
-
-**Работает ли с Яндекс Музыкой в браузере, с Spotify, VK?**
-В этой версии нет: учитывается только приложение Яндекс Музыка на Windows.
-
-**Работает ли на macOS или Linux?**
-Нет, только Windows 10 и 11.
-
-**Как узнать, что вышла новая версия?**
-Обновления форка публикуются на [странице релизов Artist](https://github.com/flikspy/YandexMusicRPC-Artist/releases). Инструкция к каждой сборке приведена в описании релиза.
-
-**Показываются ли песни, которые я загрузил в Яндекс Музыку сам?**
-Да. Если у файла есть теги, показываются исполнитель и название. Если тега исполнителя нет, показывается название из имени файла с подписью «Локальный файл». Обложки у таких песен в Discord нет.
-
-**Безопасно ли это?**
-Код открыт. Токен Яндекса хранится только у вас на компьютере, в хранилище учётных данных Windows, и нигде не записывается в журнал. Подробнее: [Конфиденциальность](#конфиденциальность).
-
-## Известные ограничения
-- Только Windows 10/11. С урезанными сборками Windows работа не гарантируется.
-- Автор оригинала предупреждает: если вы используете приложение «Яндекс Музыка», отключите в его настройках опцию **«Плавные переходы между треками»**, иначе она может нарушить работу `Media.Control`.
-- Если при нажатии «Запустить RPC» музыка уже играет на ПК, приложение один раз ставит её на паузу на долю секунды и включает снова: так оно получает актуальную позицию трека от Windows. При смене настроек этого не происходит.
-- Название карточки «(на телефоне)» зависит от возможностей вашей версии Discord. Если Discord его не примет, будет показано стандартное название.
-
-## Что изменено относительно оригинала
-- Графический интерфейс (PyQt6), трей, автозапуск, единственный экземпляр.
-- Добавлен ИИ (Google Gemini): вкладка «AI Советы», персональные рекомендации музыки на основе истории прослушиваний и проверка в каталоге.
-- Режим телефона через Ynison.
-- Исправлены зависания при повторе трека, при потере медиасессии и при остановке и повторном запуске, а также неверный прогресс и «залипание» карточки; убраны лишние запросы к каталогу.
-- Отмена ожидания Discord, защита от бесконечных повторов ошибок, журнал в файл.
-- Консольный режим (`main.py` как точка входа) остался от оригинала и в этой версии не тестировался. Спецификация сборки и установщик старой консольной версии (`main.spec`, `InnoScript.iss`) удалены.
-
-## English
-**Yandex Music RPC** is a Discord Rich Presence (RPC) app for [Yandex Music](https://music.yandex.ru) on Windows 10/11. It shows the track you are listening to (title, artist, cover, progress, pause state) in your Discord profile as "Listening to Yandex Music".
-
-- **AI Music Recommendations (Gemini):** a dedicated tab with personal music recommendations based on your listening history. Powered by Google Gemini with automatic verification and links in the Yandex Music catalog.
-- **Phone mode:** music playing on your **iPhone or Android** phone is shown too, labelled "(on phone)". The app runs on your Windows PC (with Discord open) and reads the playback state of your Yandex account through the Ynison protocol (read-only). If Yandex Music is playing on the PC, the PC is always the source.
-- GUI, system tray, autostart with Windows, single instance, repeat-one and seek support.
-- Only the Yandex Music **desktop app** is detected as a source; browsers and other players are ignored.
-- Songs you uploaded yourself (local files) are shown too: if the file has no artist tag, the title comes from the file name and "Local file" is shown instead of the artist.
-- Your Yandex token and Gemini API key are stored only locally in Windows Credential Manager and are never written to the log.
-
-**Quick start.** Extract the [upstream Windows 3.2.2 package](https://github.com/payzik/YandexMusicRPC/releases/tag/v3.2.2), then exit the running RPC app from the tray. Extract `WinYandexMusicRPC-Artist.exe` from the [Artist update](https://github.com/flikspy/YandexMusicRPC-Artist/releases/latest) alongside the existing `_internal` folder. Start the Artist executable, select Listening, and click Start RPC. For phone mode sign in under Settings. The interface is in Russian. To run from source: `pip install -r requirements.txt`, then `python gui_app.py` (Python 3.12 and Git required).
-
-Unofficial project, not affiliated with Yandex or Discord. Fork of [FozerG/WinYandexMusicRPC](https://github.com/FozerG/WinYandexMusicRPC) (MIT).
-
-## Благодарности
-- [FozerG](https://github.com/FozerG/WinYandexMusicRPC), автор оригинального проекта.
-- [MarshalX/yandex-music-api](https://github.com/MarshalX/yandex-music-api), неофициальная библиотека для API Яндекс Музыки и Ynison.
-- [pypresence](https://github.com/qwertyquerty/pypresence), Discord Rich Presence для Python.
-
-## Конфиденциальность
-- Токен Яндекса хранится только на вашем компьютере, в хранилище учётных данных Windows, и используется для запросов к Яндексу. «Выйти» в «Настройках» удаляет его.
-- Приложение обращается к серверам Яндекса (поиск трека, обложка, состояние плеера для режима телефона) и к локальному клиенту Discord. Иконки «играет» и «пауза» Discord сам подгружает с GitHub.
-- Если включена проверка обновлений, приложение раз в несколько часов делает один анонимный запрос к GitHub (виден ваш IP-адрес, как у любого запроса в интернет). Ничего, кроме номера версии, не отправляется и не скачивается. Проверку можно отключить в «Настройках».
-- Журнал `app.log` лежит только у вас на диске; токен в него не записывается (видна только его длина).
-
-## Новости и обсуждение
-Обновления, анонсы и вопросы по приложению: [Telegram-канал](https://t.me/+IVpuk2qCIwk1ODM6).
-
-## Баги и предложения
-Нашли ошибку? Создайте [Issue](../../issues) и приложите журнал (`%LOCALAPPDATA%\WinYandexMusicRPC\app.log`), предварительно проверив, что в нём нет ничего личного.
-
-## Поддержать проект
-Если приложение вам пригодилось, можно поддержать разработку. Это совершенно необязательно:
-
-[![Поддержать на Boosty](https://img.shields.io/badge/Boosty-%D0%BF%D0%BE%D0%B4%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D1%82%D1%8C-F15F2C)](https://boosty.to/yandexmusicrpc)
-
-## Лицензия
-[MIT](LICENSE). Оригинальное уведомление об авторских правах сохранено.
-
----
-
-> Доработка этого форка (графический интерфейс, режим телефона, исправление ошибок) выполнена с помощью ИИ-ассистента. Результат проверялся автоматическими тестами и в ручном использовании.
->
-> *This fork (GUI, phone mode, bug fixes) was developed with the help of an AI assistant and checked with automated tests and manual use.*
+Форк [payzik/YandexMusicRPC](https://github.com/payzik/YandexMusicRPC), основанного на [FozerG/WinYandexMusicRPC](https://github.com/FozerG/WinYandexMusicRPC). Проект использует [pypresence](https://github.com/qwertyquerty/pypresence) и [yandex-music-api](https://github.com/MarshalX/yandex-music-api). [Лицензия MIT](LICENSE).

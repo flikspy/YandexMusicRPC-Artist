@@ -11,6 +11,7 @@ import sys
 import threading
 import time
 import webbrowser
+import winreg
 from datetime import UTC, datetime, timedelta
 from enum import Enum
 from itertools import permutations
@@ -18,52 +19,26 @@ from itertools import permutations
 import keyring
 import psutil
 import pypresence
+import pystray
+import pythoncom
 import requests
+import win32con
+import win32console
+import win32gui
 from colorama import Fore, Style, init
 from packaging import version
 from PIL import Image
 from pypresence.types import ActivityType, StatusDisplayType
+from winrt.windows.media.control import (
+    GlobalSystemMediaTransportControlsSession as MediaSession,
+)
+from winrt.windows.media.control import (
+    GlobalSystemMediaTransportControlsSessionManager as MediaManager,
+)
 from yandex_music import Client, exceptions
 
 from config_manager import ConfigManager
-from linux_platform import (
-    ensure_discord_ipc_env,
-    get_mpris_media_info,
-    get_mpris_session_ids,
-    is_in_linux_autostart,
-    is_steam_deck,
-    set_linux_autostart,
-)
 from yandex_music_session import is_yandex_music_source
-
-if sys.platform == "win32":
-    import winreg
-
-    import pystray
-    import pythoncom
-    import win32con
-    import win32console
-    import win32gui
-    from winrt.windows.media.control import (
-        GlobalSystemMediaTransportControlsSession as MediaSession,
-    )
-    from winrt.windows.media.control import (
-        GlobalSystemMediaTransportControlsSessionManager as MediaManager,
-    )
-else:
-    winreg = None  # type: ignore[assignment]
-    pystray = None
-    pythoncom = None
-    win32con = None
-    win32console = None
-    win32gui = None
-    MediaSession = None
-    MediaManager = None
-
-try:
-    from history_manager import history_manager
-except Exception:
-    history_manager = None
 
 # Phone mode (what plays on the phone, read from the account). Loaded lazily when enabled.
 YNISON_AVAILABLE = None
@@ -95,15 +70,10 @@ CLIENT_ID_RU = '1217562797999784007' #Яндекс Музыка
 CLIENT_ID_RU_DECLINED = '1269826362399522849' #Яндекс Музыку (склонение для активности "Слушает")
 
 # Версия (tag) скрипта для проверки на актуальность через Github Releases
-CURRENT_VERSION = "v3.2.2+artist.1"
+CURRENT_VERSION = "v3.2.2+artist.2"
 
 # Ссылка на репозиторий
-REPO_URL = "https://github.com/payzik/YandexMusicRPC"
-
-# Where the small "playing"/"paused" icons shown on the Discord card are loaded from.
-# Discord fetches them by URL, so this must point to a public copy of the assets folder:
-# (the assets folder of this repository, which must stay public)
-ASSETS_BASE_URL = "https://raw.githubusercontent.com/payzik/YandexMusicRPC/main/assets"
+REPO_URL = "https://github.com/flikspy/YandexMusicRPC-Artist"
 
 # Optional "support the project" link shown as a small button in the app (never as a pop-up).
 SUPPORT_URL = "https://boosty.to/yandexmusicrpc"
@@ -275,10 +245,8 @@ async def _refresh_media_manager(reason):
     log_throttled(f"media-manager-refresh:{reason}", f"{reason} Windows MediaManager...", LogType.Default, interval=3600.0)
 
 
-# Функция для получения информации о текущем мультимедийном контенте через Windows SDK или MPRIS (Linux/SteamOS)
+# Функция для получения информации о текущем мультимедийном контенте через Windows SDK
 async def get_media_info():
-    if sys.platform != "win32":
-        return get_mpris_media_info(config_manager.get_selected_session())
     global media_sessions, playing_inference_count, last_logged_session_ids, _last_manager_refresh_at
     if media_sessions is None:
         try:
@@ -508,8 +476,6 @@ async def get_media_info():
     raise Exception('The music is not playing right now.')
 
 async def get_session_ids(only_yandex=False):
-    if sys.platform != "win32":
-        return get_mpris_session_ids()
     global media_sessions
     manager = media_sessions
     if manager is None:
@@ -675,10 +641,7 @@ class Presence:
     effective_playback_status = PlaybackStatus.Unknown.name
     last_presence_position = None
     last_presence_track = None
-    exe_names = [
-        "Discord.exe", "DiscordCanary.exe", "DiscordPTB.exe", "Vesktop.exe",
-        "discord", "Discord", "DiscordCanary", "DiscordPTB", "vesktop", "equibop",
-    ]
+    exe_names = ["Discord.exe", "DiscordCanary.exe", "DiscordPTB.exe", "Vesktop.exe"]
     # "stopped" | "waiting" (waiting for Discord) | "running"; read by the GUI.
     state = "stopped"
     last_source = None  # "pc" | "phone": where the published card comes from
@@ -692,9 +655,6 @@ class Presence:
             return True
         now = time.monotonic()
         if now - Presence._discord_seen_at < DISCORD_CHECK_CACHE_SECONDS:
-            return True
-        if sys.platform != "win32" and ensure_discord_ipc_env() is not None:
-            Presence._discord_seen_at = now
             return True
         names = {n.lower() for n in Presence.exe_names}
         try:
@@ -718,12 +678,11 @@ class Presence:
     @staticmethod
     def connect_rpc():
         try:
-            if sys.platform != "win32":
-                ensure_discord_ipc_env()
             client_id = CLIENT_ID_EN if language_config == LanguageConfig.ENGLISH else \
                 CLIENT_ID_RU_DECLINED if activityType_config == ActivityTypeConfig.LISTENING else CLIENT_ID_RU
             rpc = pypresence.Presence(client_id)
             rpc.connect()
+            Presence._custom_name_supported = True
             return rpc
         except pypresence.exceptions.DiscordNotFound:
             log("Pypresence - Discord not found.", LogType.Error)
@@ -844,136 +803,47 @@ class Presence:
             return StatusDisplayType.STATE
         return StatusDisplayType.DETAILS
 
+    # Discord supplies the localized listening verb. A visually blank name leaves it on its own.
+    _listening_name = "\u2800\u2800"
+    _custom_name_supported = True
+
     @staticmethod
-    def _playing_presence(ongoing_track):
-        # Use the actual current MediaSession position. No fixed correction is
-        # applied here; Discord's timestamp is derived directly from this value.
-        position_seconds = float(ongoing_track["start-time"].total_seconds())
-        sync_time = time.time()
-        start_time = sync_time - position_seconds
+    def _card_presence(track):
         args = {
             "activity_type": ActivityType(activityType_config.value),
-            "status_display_type": Presence._compact_status_field(ongoing_track),
-            "details": ongoing_track["title"],
-            "state": ongoing_track["artist"],
-            "start": start_time,
-            "large_image": ongoing_track.get("og-image") or "YMRPC",
+            "status_display_type": Presence._compact_status_field(track),
+            "details": track["title"],
+            "state": track["artist"],
+            "large_image": track.get("og-image") or "YMRPC",
         }
-        if ongoing_track["durationSec"] > 0:  # unknown length: no progress bar instead of an empty one
-            args["end"] = start_time + ongoing_track["durationSec"]
-        if ongoing_track["album"] != ongoing_track["title"]:
-            args["large_text"] = ongoing_track["album"]
-        if (
-            button_config != ButtonConfig.NEITHER
-            and ongoing_track.get("link")
-        ):
-            args["buttons"] = build_buttons(ongoing_track["link"])
-        if activityType_config == ActivityTypeConfig.LISTENING:
-            args["small_image"] = f"{ASSETS_BASE_URL}/Playing.png"
-            args["small_text"] = "Playing" if language_config == LanguageConfig.ENGLISH else "Проигрывается"
-        if ongoing_track.get("source") == "phone":
-            if Presence._name_override_active():
-                args["name"] = Presence._phone_card_name()
-            device = ongoing_track.get("device") or ("phone" if language_config == LanguageConfig.ENGLISH else "телефоне")
-            args["small_image"] = f"{ASSETS_BASE_URL}/Playing.png"
-            args["small_text"] = (f"Listening on {device}" if language_config == LanguageConfig.ENGLISH
-                                  else f"Слушает на {device}")
-        elif is_steam_deck():
-            if Presence._name_override_active():
-                args["name"] = Presence._steam_deck_card_name()
-            args["small_image"] = f"{ASSETS_BASE_URL}/Playing.png"
-            args["small_text"] = ("Listening on Steam Deck" if language_config == LanguageConfig.ENGLISH
-                                  else "Слушает на Steam Deck")
+        if button_config != ButtonConfig.NEITHER and track.get("link"):
+            args["buttons"] = build_buttons(track["link"])
+        if activityType_config == ActivityTypeConfig.LISTENING and Presence._custom_name_supported:
+            args["name"] = Presence._listening_name
         return args
 
     @staticmethod
-    def _steam_deck_card_name():
-        """Header of the Discord card while listening natively on Steam Deck."""
-        if language_config == LanguageConfig.ENGLISH:
-            return "Yandex Music (on Steam Deck)"
-        if activityType_config == ActivityTypeConfig.LISTENING:
-            return "Яндекс Музыку (на Steam Deck)"
-        return "Яндекс Музыка (на Steam Deck)"
-
-    @staticmethod
-    def _phone_card_name():
-        """Header of the Discord card while listening on the phone ("Слушает <name>").
-
-        On the PC no name is sent at all, so Discord shows the plain application name.
-        """
-        if language_config == LanguageConfig.ENGLISH:
-            return "Yandex Music (on phone)"
-        if activityType_config == ActivityTypeConfig.LISTENING:
-            return "Яндекс Музыку (на телефоне)"  # "Слушает Яндекс Музыку (на телефоне)"
-        return "Яндекс Музыка (на телефоне)"
-
-    # The custom card name is a recent Discord feature, so a failed update is retried without
-    # it. One failure must not switch the feature off for good (a rate limit or a hiccup is
-    # not a refusal): only repeated failures pause it, and only for a while.
-    _name_fail_streak = 0
-    _name_disabled_until = 0.0
-    _name_retry_at = 0.0
-    NAME_FAILS_TO_PAUSE = 3
-    NAME_PAUSE_SECONDS = 600.0
-    NAME_RETRY_SECONDS = 5.0
-
-    @staticmethod
-    def _name_override_active():
-        return time.monotonic() >= Presence._name_disabled_until
+    def _playing_presence(track):
+        args = Presence._card_presence(track)
+        start = time.time() - track["start-time"].total_seconds()
+        args["start"] = start
+        if track["durationSec"] > 0:
+            args["end"] = start + track["durationSec"]
+        return args
 
     @staticmethod
     def _update(**args):
-        """rpc.update() that still publishes the card when Discord fails on the custom name."""
         try:
             Presence.rpc.update(**args)
-            if 'name' in args:
-                Presence._name_fail_streak = 0
-            return
-        except pypresence.exceptions.PipeClosed:
-            raise
-        except Exception as e:
-            if 'name' not in args:
+        except pypresence.exceptions.ServerError as error:
+            if "name" not in args:
                 raise
-            Presence._name_fail_streak += 1
-            now = time.monotonic()
-            if Presence._name_fail_streak >= Presence.NAME_FAILS_TO_PAUSE:
-                Presence._name_fail_streak = 0
-                Presence._name_disabled_until = now + Presence.NAME_PAUSE_SECONDS
-                log(f"Discord keeps failing with the custom card name ({e}); standard name for "
-                    f"{int(Presence.NAME_PAUSE_SECONDS // 60)} min.", LogType.Error)
-            else:
-                log_throttled("name-update-failed", f"Discord update with the custom card name failed ({e}); retrying without it.", LogType.Error)
-                Presence._name_retry_at = now + Presence.NAME_RETRY_SECONDS
-            args.pop('name', None)
-            Presence.rpc.update(**args)  # this update still goes out, just without the name
-
-    @staticmethod
-    def _paused_presence(ongoing_track, current_pos):
-        presence_args = {
-            'activity_type': ActivityType(activityType_config.value),
-            'status_display_type': Presence._compact_status_field(ongoing_track),
-            'details': ongoing_track['title'],
-            'state': ongoing_track['artist'],
-            'large_image': ongoing_track.get('og-image') or "YMRPC",
-            'large_text': ongoing_track['album'],
-            'small_image': f"{ASSETS_BASE_URL}/Paused.png",
-            'small_text': "On pause" if language_config == LanguageConfig.ENGLISH else "На паузе"
-        }
-        if (
-            button_config != ButtonConfig.NEITHER
-            and ongoing_track.get('link')
-        ):
-            presence_args['buttons'] = build_buttons(ongoing_track['link'])
-        paused_text = format_duration(int(current_pos * 1000))
-        if current_pos > 0:
-            presence_args['large_text'] = f"{'On pause' if language_config == LanguageConfig.ENGLISH else 'На паузе'} {paused_text} / {ongoing_track['formatted_duration']}"
-            presence_args['small_text'] = presence_args['large_text']
-        if ongoing_track.get('source') == 'phone':
-            if Presence._name_override_active():
-                presence_args['name'] = Presence._phone_card_name()
-            if ongoing_track.get('device'):
-                presence_args['small_text'] = f"{presence_args['small_text']} · {ongoing_track['device']}"[:128]
-        return presence_args
+            del args["name"]
+            Presence.rpc.update(**args)
+            # If the identical card succeeds without the override, use the registered name
+            # until the next connection. Transport failures still reach the reconnect loop.
+            Presence._custom_name_supported = False
+            log(f"Discord declined the minimal header ({error}). Using the application name.", LogType.Default)
 
     # Метод для запуска Rich Presence.
     @staticmethod
@@ -1151,20 +1021,15 @@ class Presence:
                         if Presence.paused:
                             # Already paused when it appeared: a running timer would be a lie
                             # (and the pause branch below would never fire, `paused` is set).
-                            Presence._update(**Presence._paused_presence(ongoing_track, current_pos))
+                            Presence._update(**Presence._card_presence(ongoing_track))
                         else:
                             Presence._update(**Presence._playing_presence(ongoing_track))
                     Presence.currentTrack = ongoing_track
-                    if history_manager and ongoing_track.get('success'):
-                        try:
-                            history_manager.record_track(ongoing_track)
-                        except Exception:
-                            pass
                 else:
                     if ongoing_track['success'] and ongoing_track["playback"] != PlaybackStatus.Playing.name and not Presence.paused:
                         Presence.paused = True
                         log(f"Track {ongoing_track['label']} on pause", LogType.Update_Status)
-                        Presence._update(**Presence._paused_presence(ongoing_track, current_pos))
+                        Presence._update(**Presence._card_presence(ongoing_track))
                     elif ongoing_track['success'] and ongoing_track["playback"] == PlaybackStatus.Playing.name and Presence.paused:
                         log(f"Track {ongoing_track['label']} off pause.", LogType.Update_Status)
                         Presence.paused = False
@@ -1172,18 +1037,6 @@ class Presence:
                     elif ongoing_track['success'] and ongoing_track["playback"] == PlaybackStatus.Playing.name and seeked:
                         # Force a fresh timestamp update immediately on each seek.
                         Presence._update(**Presence._playing_presence(ongoing_track))
-
-                if (
-                    Presence._name_retry_at
-                    and time.monotonic() >= Presence._name_retry_at
-                    and ongoing_track.get('source') == 'phone'
-                ):
-                    Presence._name_retry_at = 0.0
-                    if Presence._name_override_active():
-                        if ongoing_track['playback'] == PlaybackStatus.Playing.name:
-                            Presence._update(**Presence._playing_presence(ongoing_track))
-                        else:
-                            Presence._update(**Presence._paused_presence(ongoing_track, current_pos))
 
                 # Keep the published state fresh (position, playback status) so that
                 # readers such as the GUI do not see the values from the track start.
@@ -1222,10 +1075,6 @@ class Presence:
         except Exception:
             duration_seconds = 0
 
-        # We cannot turn a MediaSession thumbnail into a Discord-hosted asset
-        # without an upload server. The generic paused/playing indicator remains
-        # truthful; if the track is also present in the public catalog, the normal
-        # path above still provides the real Yandex artwork.
         artist_label = artist or local_file_artist_label()
         local_track = {
             'success': True,
@@ -1790,13 +1639,11 @@ def toggle_strong_find():
     log(f'Bool strong_find set state: {strong_find}')
 
 def _autostart_command():
-    """(target, arguments) that the OS should run at logon."""
+    """(target, arguments) that Windows should run at logon."""
     if getattr(sys, 'frozen', False):
         return sys.executable, "--run-through-startup"
     # Running from source: the target must be an interpreter, not the .py file itself.
     script = os.path.abspath(sys.argv[0])
-    if sys.platform != "win32":
-        return sys.executable, f'"{script}" --run-through-startup'
     pythonw = os.path.join(os.path.dirname(sys.executable), 'pythonw.exe')
     interpreter = pythonw if os.path.exists(pythonw) else sys.executable
     return interpreter, f'"{script}" --run-through-startup'
@@ -1806,11 +1653,6 @@ def toggle_auto_start_windows():
     global auto_start_windows
     auto_start_windows = not auto_start_windows
     log(f'Bool auto_start_windows set state: {auto_start_windows}')
-
-    if sys.platform != "win32":
-        exe_path, exe_args = _autostart_command()
-        set_linux_autostart(auto_start_windows, f'"{exe_path}" {exe_args}')
-        return
 
     def create_shortcut(target, shortcut_path, description="", arguments=""):
         pythoncom.CoInitialize()  # Инициализируем COM библиотеки
@@ -1855,8 +1697,6 @@ def toggle_auto_start_windows():
     worker.join(10)
 
 def is_in_autostart(): # Функция, которая при запуске программы проверяет, есть ли программа в автозапуске. Используется при подгрузке стартовых параметров
-    if sys.platform != "win32":
-        return is_in_linux_autostart()
 
     def is_in_startup():
         shortcut_path = os.path.join(os.getenv('APPDATA'), 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'Startup', 'YaMusicRPC.lnk')  # Определяем путь к ярлыку

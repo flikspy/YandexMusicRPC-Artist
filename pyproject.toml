@@ -4,33 +4,31 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "win-yandex-music-rpc"
-version = "3.2.2+artist.1"
-description = "Yandex Music Discord Rich Presence for Windows with GUI, phone mode (Ynison) and AI music recommendations."
+version = "3.2.2+artist.2"
+description = "Yandex Music Discord Rich Presence for Windows with artist display, album artwork and optional phone playback."
 readme = "README.md"
 license = { file = "LICENSE" }
 requires-python = ">=3.12"
 dependencies = [
     "pypresence @ git+https://github.com/qwertyquerty/pypresence.git@e941a582d0aa920d5e51301fbc9744d6ab4a9603",
-    "winrt-Windows.Foundation.Collections; sys_platform == 'win32'",
-    "winrt-Windows.Storage.Streams; sys_platform == 'win32'",
-    "winrt-Windows.Media.Control; sys_platform == 'win32'",
-    "winrt-Windows.Foundation; sys_platform == 'win32'",
-    "winrt-Windows.Media; sys_platform == 'win32'",
-    "winrt-runtime; sys_platform == 'win32'",
-    "winrt-sdk; sys_platform == 'win32'",
+    "winrt-Windows.Foundation.Collections",
+    "winrt-Windows.Storage.Streams",
+    "winrt-Windows.Media.Control",
+    "winrt-Windows.Foundation",
+    "winrt-Windows.Media",
+    "winrt-runtime",
+    "winrt-sdk",
     "PyQt6",
     "PyQt6-WebEngine",
     "packaging",
     "requests",
     "colorama",
-    "pystray; sys_platform == 'win32'",
+    "pystray",
     "keyring",
-    "pywin32; sys_platform == 'win32'",
+    "pywin32",
     "Pillow",
     "psutil",
     "yandex-music[ynison] @ git+https://github.com/MarshalX/yandex-music-api.git@2776335c1fc8e4af2b6ab77e196bde251fc6be49",
-    "google-genai>=3.3.0",
-    "pydantic",
 ]
 
 [project.optional-dependencies]
@@ -44,19 +42,15 @@ build = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/payzik/YandexMusicRPC"
-Repository = "https://github.com/payzik/YandexMusicRPC"
-Issues = "https://github.com/payzik/YandexMusicRPC/issues"
+Homepage = "https://github.com/flikspy/YandexMusicRPC-Artist"
+Repository = "https://github.com/flikspy/YandexMusicRPC-Artist"
+Issues = "https://github.com/flikspy/YandexMusicRPC-Artist/issues"
 
 [tool.setuptools]
 py-modules = [
     "config_manager",
-    "contracts",
-    "gemini_recommender",
     "getToken",
     "gui_app",
-    "history_manager",
-    "linux_platform",
     "main",
     "yandex_music_session",
 ]
@@ -79,11 +73,7 @@ warn_unused_ignores = true
 warn_redundant_casts = true
 check_untyped_defs = true
 files = [
-    "contracts.py",
     "config_manager.py",
-    "history_manager.py",
-    "gemini_recommender.py",
-    "linux_platform.py",
     "yandex_music_session.py",
     "tests",
 ]

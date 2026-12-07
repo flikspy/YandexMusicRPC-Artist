@@ -1,28 +1,45 @@
-name: CI
+name: Windows CI
 
 on:
   push:
     branches: [main]
   pull_request:
     branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
-  lint-and-test:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [windows-latest, ubuntu-latest]
-    runs-on: ${{ matrix.os }}
+  test-and-build:
+    runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Install dev tools
-        run: python -m pip install "pytest>=9,<10" ruff mypy keyring pydantic
-      - name: Ruff lint
-        run: python -m ruff check .
-      - name: Mypy type check
-        run: python -m mypy
-      - name: Pytest
-        run: python -m pytest tests
+      - name: Install dependencies
+        run: python -m pip install ".[build,dev]"
+      - name: Lint, type-check and test
+        run: |
+          python -m ruff check .
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -m mypy
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -m pytest
+      - name: Build Windows x64
+        run: python -m PyInstaller --clean --noconfirm gui_app.spec
+      - name: Check packaged executable
+        shell: pwsh
+        run: |
+          $exe = (Resolve-Path 'dist/WinYandexMusicRPC-Artist/WinYandexMusicRPC-Artist.exe').Path
+          $app = Start-Process -FilePath $exe -ArgumentList '--selftest' -PassThru
+          if (-not $app.WaitForExit(90000)) { $app.Kill(); throw "Self-test timed out." }
+          if ($app.ExitCode -ne 0) { throw "Self-test failed with exit code $($app.ExitCode)." }
+      - name: Include license
+        run: Copy-Item LICENSE dist/WinYandexMusicRPC-Artist/LICENSE.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: YandexMusicRPC-Artist-win64
+          path: dist/WinYandexMusicRPC-Artist/
+          if-no-files-found: error

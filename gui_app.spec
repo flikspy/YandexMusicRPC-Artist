@@ -16,22 +16,16 @@ analysis = Analysis(
         'winrt.windows.foundation',
         'winrt.windows.storage.streams',
         'winrt.windows.media',
-        'contracts',
-        'history_manager',
-        'linux_platform',
-        'gemini_recommender',
         'yandex_music_session',
-        'google.genai',
-        'pydantic',
     ],
     hookspath=[], hooksconfig={}, runtime_hooks=[], excludes=[], noarchive=False,
 )
 pyz = PYZ(analysis.pure)
 exe = EXE(
-    pyz, analysis.scripts, [], name='WinYandexMusicRPC',
+    pyz, analysis.scripts, [], name='WinYandexMusicRPC-Artist',
     debug=False, bootloader_ignore_signals=False, strip=False, upx=False,
     console=False, disable_windowed_traceback=False, argv_emulation=False,
     icon=['assets/YMRPC_ico.ico'],
 )
 coll = COLLECT(exe, analysis.binaries, analysis.zipfiles, analysis.datas,
-    name='WinYandexMusicRPC', strip=False, upx=False)
+    name='WinYandexMusicRPC-Artist', strip=False, upx=False)

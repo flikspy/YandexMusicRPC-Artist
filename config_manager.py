@@ -3,14 +3,13 @@ import os
 from enum import Enum
 from typing import TypeVar
 
-from linux_platform import get_app_data_dir
-
 E = TypeVar("E", bound=Enum)
 
 
 class ConfigManager:
     def __init__(self, config_file: str = "settings.ini", temp_dir_name: str = "WinYandexMusicRPC") -> None:
-        self.temp_dir: str = get_app_data_dir(temp_dir_name)
+        base_dir = os.getenv("LOCALAPPDATA") or "."
+        self.temp_dir: str = os.path.join(base_dir, temp_dir_name)
         if not os.path.exists(self.temp_dir):
             os.makedirs(self.temp_dir)
 
@@ -59,19 +58,3 @@ class ConfigManager:
 
     def set_selected_session(self, session_id: str) -> None:
         self.set_setting("UserSettings", "selected_session", session_id)
-
-    def get_gemini_model(self) -> str:
-        return self.get_setting("GeminiSettings", "model", fallback="gemini-3.5-flash-lite") or "gemini-3.5-flash-lite"
-
-    def set_gemini_model(self, model: str) -> None:
-        self.set_setting("GeminiSettings", "model", model)
-
-    def get_recommendations_count(self) -> int:
-        try:
-            raw = self.get_setting("GeminiSettings", "count", fallback="6")
-            return int(raw) if raw is not None else 6
-        except (ValueError, TypeError):
-            return 6
-
-    def set_recommendations_count(self, count: int) -> None:
-        self.set_setting("GeminiSettings", "count", str(count))
