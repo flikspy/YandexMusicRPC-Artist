@@ -70,7 +70,7 @@ CLIENT_ID_RU = '1217562797999784007' #Яндекс Музыка
 CLIENT_ID_RU_DECLINED = '1269826362399522849' #Яндекс Музыку (склонение для активности "Слушает")
 
 # Версия (tag) скрипта для проверки на актуальность через Github Releases
-CURRENT_VERSION = "v3.2.2+artist.2"
+CURRENT_VERSION = "v3.2.2+artist.3"
 
 # Ссылка на репозиторий
 REPO_URL = "https://github.com/flikspy/YandexMusicRPC-Artist"
@@ -682,7 +682,7 @@ class Presence:
                 CLIENT_ID_RU_DECLINED if activityType_config == ActivityTypeConfig.LISTENING else CLIENT_ID_RU
             rpc = pypresence.Presence(client_id)
             rpc.connect()
-            Presence._custom_name_supported = True
+            Presence._declined_names.clear()
             return rpc
         except pypresence.exceptions.DiscordNotFound:
             log("Pypresence - Discord not found.", LogType.Error)
@@ -805,7 +805,18 @@ class Presence:
 
     # Discord supplies the localized listening verb. A visually blank name leaves it on its own.
     _listening_name = "\u2800\u2800"
-    _custom_name_supported = True
+    _declined_names: set[str] = set()
+
+    @staticmethod
+    def _listening_header(track):
+        if track.get("source") != "phone" or track.get("device_type") != "IOS":
+            return Presence._listening_name
+        # Ynison uses IOS for both phones and tablets. Do not send personal device names.
+        device_title = (track.get("device") or "").casefold()
+        model = "iPad" if "ipad" in device_title or "айпад" in device_title else "iPhone"
+        if language_config == LanguageConfig.ENGLISH:
+            return f"Yandex Music on {model}"
+        return f"на {model}"
 
     @staticmethod
     def _card_presence(track):
@@ -818,8 +829,10 @@ class Presence:
         }
         if button_config != ButtonConfig.NEITHER and track.get("link"):
             args["buttons"] = build_buttons(track["link"])
-        if activityType_config == ActivityTypeConfig.LISTENING and Presence._custom_name_supported:
-            args["name"] = Presence._listening_name
+        if activityType_config == ActivityTypeConfig.LISTENING:
+            name = Presence._listening_header(track)
+            if name not in Presence._declined_names:
+                args["name"] = name
         return args
 
     @staticmethod
@@ -838,12 +851,12 @@ class Presence:
         except pypresence.exceptions.ServerError as error:
             if "name" not in args:
                 raise
-            del args["name"]
+            declined_name = args.pop("name")
             Presence.rpc.update(**args)
             # If the identical card succeeds without the override, use the registered name
             # until the next connection. Transport failures still reach the reconnect loop.
-            Presence._custom_name_supported = False
-            log(f"Discord declined the minimal header ({error}). Using the application name.", LogType.Default)
+            Presence._declined_names.add(declined_name)
+            log(f"Discord declined the activity header ({error}). Using the application name.", LogType.Default)
 
     # Метод для запуска Rich Presence.
     @staticmethod
@@ -917,6 +930,8 @@ class Presence:
                         # getTrack() reused a phone card as its cache: it is the PC's now.
                         ongoing_track = dict(ongoing_track)
                         ongoing_track.pop('source', None)
+                        ongoing_track.pop('device_type', None)
+                        ongoing_track.pop('device', None)
                 if source != Presence.last_source:
                     Presence.last_source = source
                     if source == 'phone':
@@ -964,6 +979,7 @@ class Presence:
                     Presence.currentTrack is not None
                     and Presence.currentTrack.get("label") == ongoing_track.get("label")
                     and Presence.currentTrack.get("source") == ongoing_track.get("source")
+                    and Presence._listening_header(Presence.currentTrack) == Presence._listening_header(ongoing_track)
                 )
                 snapshot_pos = float(ongoing_track["start-time"].total_seconds())
                 previous_pos = Presence.last_presence_position
@@ -1211,6 +1227,7 @@ class Presence:
             'playback': PlaybackStatus.Paused.name if paused else PlaybackStatus.Playing.name,
             'source': 'phone',
             'device': snap.get('device_title') or '',
+            'device_type': snap['device_type'],
         })
         return track
 

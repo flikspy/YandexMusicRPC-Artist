@@ -628,7 +628,7 @@ class MainWindow(QMainWindow):
         self.phone_cb.toggled.connect(self._toggle_phone_mode)
         phone.body.addWidget(self.phone_cb)
         phone_hint = QLabel("Приложение следит за состоянием плеера вашего аккаунта и, если играет телефон, "
-                            "показывает трек и исполнителя в Discord. Работает, пока запущен RPC и открыт "
+                            "показывает трек в Discord. Для iPhone заголовок — «Слушает на iPhone». Работает, пока запущен RPC и открыт "
                             "Discord на этом ПК. Нужен вход в аккаунт Яндекса.")
         phone_hint.setObjectName("muted")
         phone_hint.setWordWrap(True)
