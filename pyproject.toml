@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "win-yandex-music-rpc"
-version = "3.2.2"
+version = "3.2.2+artist.1"
 description = "Yandex Music Discord Rich Presence for Windows with GUI, phone mode (Ynison) and AI music recommendations."
 readme = "README.md"
 license = { file = "LICENSE" }

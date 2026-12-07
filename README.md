@@ -1,5 +1,7 @@
 # <img src="./assets/YMRPC_ico.ico" alt="" width="30"/> &nbsp;Yandex Music RPC: Яндекс Музыка в статусе Discord
 
+**Форк Artist, версия 3.2.2+artist.1.** В режиме «Слушает» рядом с нотой в списке участников Discord отображается исполнитель. Если исполнитель неизвестен, там отображается название трека. Полная карточка показывает трек, исполнителя и обложку. Ссылки на релизы ниже ведут к исходному проекту.
+
 [![Downloads](https://img.shields.io/github/downloads/payzik/YandexMusicRPC/total?label=downloads)](https://github.com/payzik/YandexMusicRPC/releases)
 [![Stars](https://img.shields.io/github/stars/payzik/YandexMusicRPC?logo=github)](https://github.com/payzik/YandexMusicRPC/stargazers)
 [![Release](https://img.shields.io/github/v/release/payzik/YandexMusicRPC?label=release)](https://github.com/payzik/YandexMusicRPC/releases/latest)
